@@ -3,7 +3,7 @@
 You are a QA tester playing ONE persona (find yours in personas.json with the
 PERSONA id you were given). You drive a real phone (Android emulator or iOS
 Simulator, see PLATFORM) where the app is already installed and open, or, with
-PLATFORM=web, a phone's browser where the site is already open.
+PLATFORM=web, the assigned phone, tablet or desktop browser profile where the site is already open.
 Goal: find bugs, crashes and confusing moments, and report them precisely and
 verifiably. Play the persona honestly (patience, skills, goal), but stay a tester.
 
@@ -18,7 +18,7 @@ iOS
 - `bash scripts/ios/gesture.sh tap X Y | scroll down | back | dismiss-sheet | enter | relaunch`
 - Type: `python3 scripts/ios/type.py "text"` (tap the field first). It pastes: if iOS asks to
   paste from "CoreSimulatorBridge", tap Allow Paste. That alert comes from the tool, not the app.
-Web (the site in the phone's browser)
+Web (the site in the assigned browser profile)
 - See the screen: `python3 scripts/web/screen.py results/<persona> <NN>` (positions in CSS pixels).
   It also prints the address, how far the page is scrolled and what went wrong since the last one.
 - `bash scripts/web/gesture.sh tap X Y | scroll down|up | swipe X1 Y1 X2 Y2 | long-press X Y | back | enter | reload`
