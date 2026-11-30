@@ -2,7 +2,7 @@
 # One-time setup of a testers repo (run it from the repo you created from this template):
 #  1. creates the key pair that encrypts results (private half stays on this machine)
 #  2. sets the ARTIFACT_PASSPHRASE secret
-#  3. asks for your Claude token (subscription) or API key and stores it as a secret
+#  3. asks for Claude access or an Anthropic-compatible API key and stores it as a secret
 #  4. commits and pushes the public key
 set -euo pipefail
 command -v gh >/dev/null || { echo "Install the GitHub CLI first: https://cli.github.com"; exit 1; }
@@ -28,26 +28,36 @@ if ! grep -qx ARTIFACT_PASSPHRASE <<<"$SECRETS"; then
   openssl rand -hex 32 | gh secret set ARTIFACT_PASSPHRASE
   echo "Secret ARTIFACT_PASSPHRASE set"
 fi
-if ! grep -qxE 'CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY' <<<"$SECRETS"; then
+if ! grep -qxE 'CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY|LLM_API_KEY' <<<"$SECRETS"; then
   echo
-  echo "Claude access. Either:"
-  echo "  1) a Claude Pro/Max subscription: run 'claude setup-token' in another terminal and paste the token"
-  echo "  2) an Anthropic API key (pay per token)"
+  echo "Choose how the testers will access a model:"
+  echo "  1) Claude Pro/Max subscription (requires Claude setup-token)"
+  echo "  2) Anthropic API key (paid usage)"
+  echo "  3) Anthropic-compatible API key (for example, an OpenRouter free-model key)"
   CHOICE=""
-  while [ "$CHOICE" != 1 ] && [ "$CHOICE" != 2 ]; do read -rp "Choose 1 or 2: " CHOICE; done
-  if [ "$CHOICE" = 1 ]; then
-    NAME=CLAUDE_CODE_OAUTH_TOKEN PREFIX=sk-ant-oat KIND="token from claude setup-token"
-    command -v claude >/dev/null || echo "Claude Code is not installed here: npm install -g @anthropic-ai/claude-code, then claude setup-token"
-  else
-    NAME=ANTHROPIC_API_KEY PREFIX=sk-ant-api KIND="Anthropic API key"
-  fi
+  while [[ ! "$CHOICE" =~ ^[123]$ ]]; do read -rp "Choose 1, 2 or 3: " CHOICE; done
+  case "$CHOICE" in
+    1)
+      NAME=CLAUDE_CODE_OAUTH_TOKEN PREFIX=sk-ant-oat KIND="token from claude setup-token"
+      command -v claude >/dev/null || echo "Claude Code is not installed here: npm install -g @anthropic-ai/claude-code, then claude setup-token"
+      ;;
+    2)
+      NAME=ANTHROPIC_API_KEY PREFIX=sk-ant-api KIND="Anthropic API key"
+      ;;
+    3)
+      NAME=LLM_API_KEY PREFIX="" KIND="API key from your Anthropic-compatible provider"
+      echo "For OpenRouter's free models, use https://openrouter.ai/api as llm_base_url and openrouter/free as model."
+      ;;
+  esac
   while :; do
-    read -rsp "Paste it (hidden): " VALUE; echo
+    read -rsp "Paste the $KIND (input hidden): " VALUE; echo
     VALUE=$(printf '%s' "$VALUE" | tr -d '[:space:]')
     if [ -z "$VALUE" ]; then echo "Nothing pasted, try again."; continue; fi
-    case "$VALUE" in "$PREFIX"*) ;; *) echo "Warning: it does not start with $PREFIX, like a $KIND does." ;; esac
+    if [ -n "$PREFIX" ]; then
+      case "$VALUE" in "$PREFIX"*) ;; *) echo "Warning: it does not start with $PREFIX; check that you selected the right credential." ;; esac
+    fi
     if [ "$CHOICE" = 2 ] && command -v curl >/dev/null; then
-      # free endpoint, no tokens used; the key goes through stdin, not the command line
+      # Free endpoint, no tokens used; the key goes through stdin, not the command line.
       STATUS=$(printf 'x-api-key: %s\nanthropic-version: 2023-06-01\n' "$VALUE" |
         curl -s -m 15 -o /dev/null -w '%{http_code}' -H @- https://api.anthropic.com/v1/models || true)
       if [ "$STATUS" = 401 ] || [ "$STATUS" = 403 ]; then echo "Anthropic refused this key ($STATUS): paste another one."; continue; fi
@@ -66,8 +76,10 @@ if ! git diff --quiet -- results_public.pem 2>/dev/null || ! git ls-files --erro
 fi
 cat <<MSG
 
-Done. Run the demo (2 Android + 2 iOS testers on the demo app, about 20 min):
-  gh workflow run agent-testers.yml
+Done. For a free OpenRouter web run, use:
+  gh workflow run agent-testers.yml -f android_personas=none -f ios_personas=none \\
+    -f web_personas=tom -f web_url=https://lumio-beta.netlify.app \\
+    -f llm_base_url=https://openrouter.ai/api -f model=openrouter/free
 Follow it:
   gh run watch
 Then download and decrypt the reports:
