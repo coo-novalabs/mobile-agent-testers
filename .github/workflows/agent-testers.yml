@@ -249,7 +249,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 10   # model usage: see "Costs and limits" in the README
+      max-parallel: 3   # model usage: see "Costs and limits" in the README
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.android) }}
     steps:
@@ -386,7 +386,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 5   # free plan: 5 macOS jobs at once
+      max-parallel: 2   # free plan: 5 macOS jobs at once
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.ios) }}
     steps:
@@ -492,7 +492,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 10   # model usage: see "Costs and limits" in the README
+      max-parallel: 3   # model usage: see "Costs and limits" in the README
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.web) }}
     steps:
