@@ -65,7 +65,7 @@ The demo app has [11 deliberate bugs](demo-app/BUGS.md). In [one run](docs/runs/
 
 ## What it does
 
-Each persona explores your app like a new user and reports what gets in the way, with numbered screenshots. A run can also follow one feature end to end, reproduce a bug report, write an improvement report, compare two versions or test a website on phones. One use per run, set with the inputs above.
+Each persona explores your app like a new user and reports what gets in the way, with numbered screenshots. A run can also follow one feature end to end, reproduce a bug report, write an improvement report, compare two versions or test a website across phone, tablet and desktop browser profiles. One use per run, set with the inputs above.
 
 <details>
 <summary>The six uses, one by one</summary>
@@ -77,7 +77,7 @@ Each persona explores your app like a new user and reports what gets in the way,
 | **Reproduce a bug report** | Each phone answers yes, no or unclear, with screenshots ([brief](briefs/reproduce.md)). |
 | **Get an improvement report** | Where each persona hesitated, what it expected, what to change first ([brief](briefs/improve.md)). |
 | **Compare two versions** | The same personas on two branches or builds, then one table of goals, scores and issues ([how](docs/compare-versions.md)). |
-| **Test a website on phones** | The same personas in a phone's browser, on any site or web app. It runs on free Linux runners ([configuration](docs/configuration.md)). |
+| **Test a website across screens** | The same personas in phone, tablet and desktop browsers, on any site or web app. It runs on free Linux runners ([configuration](docs/configuration.md)). |
 
 </details>
 
