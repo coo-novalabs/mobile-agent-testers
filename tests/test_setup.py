@@ -59,6 +59,16 @@ class Setup(unittest.TestCase):
         self.assertIn("about 20 min", proc.stdout)
         self.assertIn("gh run watch", proc.stdout)
 
+
+    def test_provider_choice_shows_provider_fields_not_openrouter_assumptions(self):
+        proc, secrets = self.run_setup("3\\nfreellmapi-key\\n")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual((secrets / "LLM_API_KEY").read_text(), "freellmapi-key")
+        self.assertIn("llm_base_url=https://your-provider-host", proc.stdout)
+        self.assertIn("model=your-provider-model", proc.stdout)
+        self.assertIn("FreeLLMAPI", proc.stdout)
+        self.assertNotIn("openrouter.ai/api", proc.stdout)
+
     def test_api_key_refused_then_accepted_never_on_the_command_line(self):
         proc, secrets = self.run_setup("2\nsk-ant-api03-bad\nsk-ant-api03-good\n")
         self.assertEqual(proc.returncode, 0, proc.stderr)
