@@ -24,6 +24,8 @@ fi
 openssl pkey -in "$PRIV" -pubout -out results_public.pem
 
 SECRETS=$(gh secret list --json name -q '.[].name' 2>/dev/null || true)
+MODEL_MODE=claude
+grep -qx LLM_API_KEY <<<"$SECRETS" && MODEL_MODE=provider
 if ! grep -qx ARTIFACT_PASSPHRASE <<<"$SECRETS"; then
   openssl rand -hex 32 | gh secret set ARTIFACT_PASSPHRASE
   echo "Secret ARTIFACT_PASSPHRASE set"
@@ -45,8 +47,10 @@ if ! grep -qxE 'CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY|LLM_API_KEY' <<<"$SECR
       NAME=ANTHROPIC_API_KEY PREFIX=sk-ant-api KIND="Anthropic API key"
       ;;
     3)
+      MODEL_MODE=provider
       NAME=LLM_API_KEY PREFIX="" KIND="API key from your Anthropic-compatible provider"
-      echo "For OpenRouter's free models, use https://openrouter.ai/api as llm_base_url and openrouter/free as model."
+      echo "At run time, set llm_base_url and model to the values documented by your provider."
+      echo "For FreeLLMAPI, use its Anthropic base URL (server origin, without /v1) and a mapped Claude model such as claude-sonnet-4-5."
       ;;
   esac
   while :; do
@@ -74,12 +78,23 @@ if ! git diff --quiet -- results_public.pem 2>/dev/null || ! git ls-files --erro
   git add results_public.pem && git commit -qm "Add results public key" && git push -q
   echo "Public key committed and pushed"
 fi
-cat <<MSG
+if [ "$MODEL_MODE" = provider ]; then
+  cat <<MSG
 
-Done. For a free OpenRouter web run, use:
-  gh workflow run agent-testers.yml -f android_personas=none -f ios_personas=none \\
-    -f web_personas=tom -f web_url=https://lumio-beta.netlify.app \\
-    -f llm_base_url=https://openrouter.ai/api -f model=openrouter/free
+Done. Run a web-only test with your Anthropic-compatible provider:
+  gh workflow run agent-testers.yml -f android_personas=none -f ios_personas=none \
+    -f web_personas=tom -f web_url=https://example.com \
+    -f llm_base_url=https://your-provider-host -f model=your-provider-model
+Replace the URL and model with the values from your provider. Do not paste the API key into the command: it is stored in LLM_API_KEY.
+MSG
+else
+  cat <<MSG
+
+Done. Run the demo (2 Android + 2 iOS testers on the demo app, about 20 min):
+  gh workflow run agent-testers.yml
+MSG
+fi
+cat <<MSG
 Follow it:
   gh run watch
 Then download and decrypt the reports:
