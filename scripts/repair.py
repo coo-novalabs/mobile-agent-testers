@@ -97,7 +97,7 @@ def cost_of(output):
 def ask_agent(prompt, env, run, folder):
     """(proposal or None, cost fields). The agent may only read files."""
     args = ["claude", "-p", prompt, "--model", env.get("MODEL") or "sonnet", "--max-turns", "6",
-            "--output-format", "json", "--allowedTools", "Read"]
+            "--output-format", "json", "--tools", "Read", "--allowedTools", "Read"]
     code, printed = run(args, str(ROOT), env, 600)
     (folder / "agent-output.json").write_text(printed, encoding="utf-8")
     try:
