@@ -196,6 +196,19 @@ def centre(output, prefix):
     return line.split("centre=(")[1].rstrip(")").split(",")
 
 
+class PlaywrightDeviceProfiles(unittest.TestCase):
+    """All configured web personas must exist in the exact Playwright device catalog."""
+
+    @unittest.skipUnless(HAS_PLAYWRIGHT, "Playwright package is not installed")
+    def test_web_personas_use_playwright_device_names(self):
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as pw:
+            for p in json.loads((ROOT / "personas.json").read_text(encoding="utf-8")):
+                if p["platform"] == "web":
+                    self.assertIn(p["device"]["emulate"], pw.devices, p["id"])
+
+
 @unittest.skipUnless(
     HAS_PLAYWRIGHT and os.environ.get("WEB_BROWSER_TEST") == "1",
     "a real browser: WEB_BROWSER_TEST=1 with Playwright and its browsers installed",
@@ -321,13 +334,6 @@ class RealBrowser(unittest.TestCase):
     def test_android_on_chromium(self):
         self.check("Pixel 7")
 
-    def test_web_personas_use_playwright_device_names(self):
-        from playwright.sync_api import sync_playwright
-
-        with sync_playwright() as pw:
-            for p in json.loads((ROOT / "personas.json").read_text(encoding="utf-8")):
-                if p["platform"] == "web":
-                    self.assertIn(p["device"]["emulate"], pw.devices, p["id"])
 
 
 if __name__ == "__main__":

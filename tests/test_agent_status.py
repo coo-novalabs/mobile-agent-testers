@@ -86,32 +86,48 @@ class Output(unittest.TestCase):
             full_env["GITHUB_STEP_SUMMARY"] = str(summary)
         proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "agent_status.py"),
                                str(d / "o.json"), str(d / "e.txt"), "anna"],
-                              capture_output=True, text=True, env=full_env, check=True)
-        return proc.stdout, summary.read_text(encoding="utf-8") if summary.exists() else ""
+                              capture_output=True, text=True, env=full_env, check=False)
+        return proc.stdout, summary.read_text(encoding="utf-8") if summary.exists() else "", proc.returncode
 
     def test_actions_annotation_and_summary_without_the_report(self):
-        out, summary = self.run_script({"subtype": "success", "is_error": True,
+        out, summary, code = self.run_script({"subtype": "success", "is_error": True,
                                         "result": "You've hit your 5-hour limit. " + SECRET_TEXT},
                                        env={"GITHUB_ACTIONS": "true"})
         self.assertTrue(out.startswith("::warning title=anna stopped on a Claude usage limit::"), out)
         self.assertIn("anna: stopped on a Claude usage limit", summary)
         self.assertNotIn("Secret", out + summary)
+        self.assertEqual(code, 1)
 
     def test_finished_run_prints_no_report_text(self):
-        out, summary = self.run_script({"subtype": "success", "is_error": False, "num_turns": 12,
+        out, summary, code = self.run_script({"subtype": "success", "is_error": False, "num_turns": 12,
                                         "result": SECRET_TEXT}, env={"GITHUB_ACTIONS": "true"})
         self.assertEqual(out.strip(), "anna: finished (12 turns)")
         self.assertNotIn("Secret", out + summary)
+        self.assertEqual(code, 0)
 
     def test_auth_hint_names_the_secret_in_use(self):
-        out, _ = self.run_script({"subtype": "success", "is_error": True, "result": "Invalid API key"},
+        out, _, code = self.run_script({"subtype": "success", "is_error": True, "result": "Invalid API key"},
                                  env={"GITHUB_ACTIONS": "true", "LLM_BASE_URL": "https://openrouter.ai/api"})
         self.assertIn("::error title=anna could not sign in to the model API::", out)
         self.assertIn("gh secret set LLM_API_KEY", out)
+        self.assertEqual(code, 1)
 
     def test_plain_line_on_your_machine(self):
-        out, _ = self.run_script({"subtype": "success", "is_error": True, "result": "Credit balance is too low"})
+        out, _, code = self.run_script({"subtype": "success", "is_error": True, "result": "Credit balance is too low"})
         self.assertEqual(out.strip(), "WARNING: anna: found no API credit")
+        self.assertEqual(code, 1)
+
+
+    def test_exit_code_is_zero_only_for_a_finished_agent(self):
+        cases = (
+            ({"subtype": "success", "is_error": False}, 0),
+            ({"subtype": "error_max_turns", "is_error": True}, 1),
+            ({"subtype": "error_during_execution", "is_error": True}, 1),
+        )
+        for payload, expected in cases:
+            with self.subTest(payload=payload):
+                out, _, code = self.run_script(payload)
+                self.assertEqual(code, expected, out)
 
     def test_annotation_titles_have_no_reserved_characters(self):
         for level, title, _ in agent_status.PROBLEMS.values():
@@ -121,9 +137,13 @@ class Output(unittest.TestCase):
 
 class Wiring(unittest.TestCase):
     def test_both_platforms_and_collect_call_it(self):
-        for f in ("scripts/ios/run_agent.sh", "scripts/android/run_agent.sh", "scripts/collect.sh"):
+        for f in ("scripts/ios/run_agent.sh", "scripts/android/run_agent.sh", "scripts/web/run_agent.sh", "scripts/collect.sh"):
             with self.subTest(f=f):
-                self.assertIn("agent_status.py", (ROOT / f).read_text(encoding="utf-8"))
+                source = (ROOT / f).read_text(encoding="utf-8")
+                self.assertIn("agent_status.py", source)
+                if f != "scripts/collect.sh":
+                    self.assertIn('exit "$STATUS"', source)
+                    self.assertIn('exit "$CODE"', source)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SHOWN = ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN",
          "ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL",
-         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC")
+         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "AGENT_TOOLS")
 
 
 def source(show=True, **env):
@@ -53,6 +53,23 @@ class LlmEnv(unittest.TestCase):
         self.assertEqual(out.stdout.strip(), "Model vendor/vision-model through openrouter.ai")
         self.assertNotIn("sk-provider", out.stdout + out.stderr)
         self.assertNotIn("pw", out.stdout + out.stderr)
+
+    def test_agent_tools_are_limited_by_default_and_overridable(self):
+        out = source(AGENT_TOOLS="Bash,Read")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(values(out)["AGENT_TOOLS"], "Bash,Read")
+        out = source()
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(values(out)["AGENT_TOOLS"], "Bash,Read,Write,Edit")
+
+    def test_every_agent_call_names_its_tools(self):
+        for runner in ("scripts/android/run_agent.sh", "scripts/ios/run_agent.sh", "scripts/web/run_agent.sh"):
+            text = (ROOT / runner).read_text()
+            calls = text.count("--max-turns")
+            self.assertGreater(calls, 0, runner)
+            self.assertEqual(text.count('--tools "$AGENT_TOOLS"'), calls, runner)
+        repair = (ROOT / "scripts/repair.py").read_text()
+        self.assertIn('"--tools", "Read"', repair)
 
     def test_missing_key_stops_the_agent(self):
         out = source(LLM_BASE_URL="https://api.moonshot.ai/anthropic", MODEL="provider-model")

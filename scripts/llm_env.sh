@@ -5,6 +5,7 @@
 # the provider's model name. Nothing changes when LLM_BASE_URL is empty.
 # Results depend on how well that model reads screenshots and reasons:
 # see docs/cheaper-models.md.
+AGENT_TOOLS="${AGENT_TOOLS:-Bash,Read,Write,Edit}"
 if [ -n "${LLM_BASE_URL:-}" ]; then
   if [ -z "${LLM_API_KEY:-}" ]; then
     echo "llm_base_url is set, but the LLM_API_KEY secret is empty" >&2

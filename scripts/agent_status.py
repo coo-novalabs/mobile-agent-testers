@@ -33,6 +33,8 @@ PROBLEMS = {
                    "Requests were refused for too long (429). Run fewer personas at once."),
     "overloaded": ("warning", "stopped because the model API was overloaded",
                    "The API answered 529 for too long. Run it again later."),
+    "max_turns": ("warning", "reached its turn limit",
+                  "The agent used every allowed turn before reporting success. Increase the turn limit or narrow the brief."),
     "no_output": ("error", "produced no output",
                   "Claude Code wrote no result: see results/agent-errors.txt in the decrypted results."),
     "error": ("warning", "stopped on an error",
@@ -101,7 +103,7 @@ def main(argv):
     line = f"{persona}: {describe(status, details)}"
     if os.environ.get("GITHUB_ACTIONS") != "true":
         print(("WARNING: " if status in PROBLEMS else "") + line)
-        return status
+        return 0 if status == "finished" else 1
     if status in PROBLEMS:
         level, title, hint = PROBLEMS[status]
         print(f"::{level} title={persona} {title}::{hint.format(secret=secret_name())}")
@@ -111,8 +113,8 @@ def main(argv):
     if summary:
         with open(summary, "a", encoding="utf-8") as f:
             f.write(f"Agent {line}\n")
-    return status
+    return 0 if status == "finished" else 1
 
 
 if __name__ == "__main__":
-    main(sys.argv)
+    sys.exit(main(sys.argv))
