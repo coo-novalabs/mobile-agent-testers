@@ -15,7 +15,7 @@ The project already supports Anthropic-compatible APIs, so you do not need to pa
 2. Add the key to your repository as the GitHub Actions secret `LLM_API_KEY`. If you run `bash setup.sh`, choose option **3** (Anthropic-compatible API) and enter the key when prompted. Never put the key in workflow inputs or commit it.
 3. Use OpenRouter's free-model router. It chooses from currently available free models and filters for features required by the request, including image understanding and tool calling.
 
-For a single Lumio browser tester, run:
+For a single website browser tester, run:
 
 ```bash
 gh workflow run agent-testers.yml \
@@ -36,6 +36,7 @@ Claude Code can talk to any API that speaks Anthropic's Messages format. Add the
 
 | Provider | `llm_base_url` | Image input |
 |---|---|---|
+| FreeLLMAPI | Your server's Anthropic base URL (origin, without `/v1`) | Supports image input and tool use; map a Claude family on its Keys → Anthropic page and use a model id such as `claude-sonnet-4-5` |
 | OpenRouter | `https://openrouter.ai/api` | Pick a vision-capable model; `openrouter/free` routes to free models that support image input and tools |
 | DeepSeek | `https://api.deepseek.com/anthropic` | Depends on the model |
 | Moonshot (Kimi) | `https://api.moonshot.ai/anthropic` | Check the model you pick |
@@ -51,5 +52,5 @@ With `llm_base_url` set, [scripts/llm_env.sh](../scripts/llm_env.sh) sends the a
 
 - Run one persona first; add more only after checking its screenshots and report.
 - Keep the exploration brief focused on the routes and interactions you want inspected.
-- Prefer the web-only workflow for Lumio's responsive design review; it avoids building Android and iOS apps.
+- Prefer the web-only workflow for responsive-site reviews; it avoids building Android and iOS apps.
 - The summary calls no model by default. With `SUMMARY_GROUPING=1` it groups duplicates with your local `claude` CLI, and `SUMMARY_MODEL=haiku` makes that call cheaper.
