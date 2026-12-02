@@ -35,7 +35,7 @@ if ! grep -qxE 'CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY|LLM_API_KEY' <<<"$SECR
   echo "Choose how the testers will access a model:"
   echo "  1) Claude Pro/Max subscription (requires Claude setup-token)"
   echo "  2) Anthropic API key (paid usage)"
-  echo "  3) Anthropic-compatible API key (for example, an OpenRouter free-model key)"
+  echo "  3) Anthropic-compatible API key (for example, FreeLLMAPI or OpenRouter)"
   CHOICE=""
   while [[ ! "$CHOICE" =~ ^[123]$ ]]; do read -rp "Choose 1, 2 or 3: " CHOICE; done
   case "$CHOICE" in
