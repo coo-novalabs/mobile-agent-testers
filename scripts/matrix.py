@@ -50,7 +50,11 @@ for pid in wanted:
                 f"Use one of: {', '.join(NETWORK_CONDITIONS)}."
             )
     if platform == "web":  # a mobile browser: Playwright device profile, see scripts/web/browser.py
-        row.update({"emulate": d.get("emulate", "iPhone 15"), "device": d.get("name", d.get("emulate", "iPhone 15")),
+        emulate = d.get("emulate", "iPhone 15")
+        device_name = d.get("name", emulate)
+        # Playwright's iPhone/iPad profiles and Safari desktop use WebKit; Chrome profiles use Chromium.
+        browser = "webkit" if "Safari" in device_name or emulate.startswith(("iPhone", "iPad")) else "chromium"
+        row.update({"emulate": emulate, "device": device_name, "browser": browser,
                     "reduce_motion": "true" if d.get("reduce_motion") else "false"})
     elif platform == "ios":
         row.update({"simulator": d.get("simulator", "iPhone 16"), "ios": str(d.get("ios", "18")),
