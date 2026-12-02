@@ -134,7 +134,7 @@ case "${MAP:-none}" in
       --model "${MODEL:-sonnet}" --max-turns 400 --output-format json --allowedTools "$ALLOWED" \
       > results/agent-output.json 2> results/agent-errors.txt
     CODE=$?
-    python3 scripts/agent_status.py results/agent-output.json results/agent-errors.txt "$PERSONA" || true
+    python3 scripts/agent_status.py results/agent-output.json results/agent-errors.txt "$PERSONA" || STATUS=$?
     python3 scripts/ecr_trace.py "results/$PERSONA" --persona "$PERSONA" --app-id "$APP_ID" --agent-output results/agent-output.json || true   # never fails the run
     # When traces are kept for this persona and app (traces/<app>/<persona>/): did the agent reach their last screen?
     python3 scripts/goal_check.py "results/$PERSONA" --persona "$PERSONA" --app-id "$APP_ID" || true
