@@ -498,10 +498,22 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { persist-credentials: false }   # no token in .git/config: the agent reads text the app wrote
-      - name: Tools (Playwright with WebKit and Chromium, Claude Code)
+      # Reuse browser downloads and package archives across runs. The cache key is
+      # engine-specific so a WebKit job never mistakes a Chromium-only cache for a hit.
+      - name: Cache web test tools
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/ms-playwright
+            ~/.npm
+          key: web-tools-${{ runner.os }}-${{ matrix.browser }}-playwright-1.58.0
+      - name: Tools (Playwright, required browser engine, Claude Code)
+        env:
+          BROWSER_ENGINE: ${{ matrix.browser }}
         run: |
           python3 -m pip install -q playwright==1.58.0 pillow
-          python3 -m playwright install --with-deps webkit chromium > /dev/null
+          python3 -m playwright install --with-deps "$BROWSER_ENGINE" > /dev/null
           npm install -g --silent @anthropic-ai/claude-code
 
       # The browser also blocks these hosts itself (scripts/web/browser.py), but its routes miss the
