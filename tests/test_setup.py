@@ -61,7 +61,7 @@ class Setup(unittest.TestCase):
 
 
     def test_provider_choice_shows_provider_fields_not_openrouter_assumptions(self):
-        proc, secrets = self.run_setup("3\\nfreellmapi-key\\n")
+        proc, secrets = self.run_setup("3\nfreellmapi-key\n")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual((secrets / "LLM_API_KEY").read_text(), "freellmapi-key")
         self.assertIn("llm_base_url=https://your-provider-host", proc.stdout)
