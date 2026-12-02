@@ -96,14 +96,14 @@ class Output(unittest.TestCase):
         self.assertTrue(out.startswith("::warning title=anna stopped on a Claude usage limit::"), out)
         self.assertIn("anna: stopped on a Claude usage limit", summary)
         self.assertNotIn("Secret", out + summary)
-        self.assertEqual(code, 0)
         self.assertEqual(code, 1)
 
     def test_finished_run_prints_no_report_text(self):
-        out, summary = self.run_script({"subtype": "success", "is_error": False, "num_turns": 12,
+        out, summary, code = self.run_script({"subtype": "success", "is_error": False, "num_turns": 12,
                                         "result": SECRET_TEXT}, env={"GITHUB_ACTIONS": "true"})
         self.assertEqual(out.strip(), "anna: finished (12 turns)")
         self.assertNotIn("Secret", out + summary)
+        self.assertEqual(code, 0)
 
     def test_auth_hint_names_the_secret_in_use(self):
         out, _, code = self.run_script({"subtype": "success", "is_error": True, "result": "Invalid API key"},
@@ -113,7 +113,7 @@ class Output(unittest.TestCase):
         self.assertEqual(code, 1)
 
     def test_plain_line_on_your_machine(self):
-        out, _ = self.run_script({"subtype": "success", "is_error": True, "result": "Credit balance is too low"})
+        out, _, code = self.run_script({"subtype": "success", "is_error": True, "result": "Credit balance is too low"})
         self.assertEqual(out.strip(), "WARNING: anna: found no API credit")
         self.assertEqual(code, 1)
 
